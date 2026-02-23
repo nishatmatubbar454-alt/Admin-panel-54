@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-storage-compat.js"></script>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: Arial; padding: 20px; }
+        #loginBox, #adminContent { max-width: 500px; margin: auto; background: #222; padding: 20px; border-radius: 10px; }
+        input, button { width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none; }
+        button { background: #6200ea; color: white; cursor: pointer; }
+        .hidden { display: none; }
+        .progress-bar { height: 10px; background: #444; width: 100%; }
+        #progressFill { height: 100%; background: #00ff00; width: 0%; }
+    </style>
+</head>
+<body>
+
+<div id="loginBox">
+    <h2>Admin Login</h2>
+    <input type="text" id="user" placeholder="Username">
+    <input type="password" id="pass" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<div id="adminContent" class="hidden">
+    <h2>Control Panel</h2>
+    
+    <label>Video Upload:</label>
+    <input type="file" id="videoFile" accept="video/*">
+    <div class="progress-bar"><div id="progressFill"></div></div>
+    <button onclick="uploadVideo()">Upload Video</button>
+
+    <hr>
+    <label>Page Title:</label>
+    <input type="text" id="siteTitle" placeholder="Enter Title">
+    <label>Footer Text:</label>
+    <input type="text" id="siteFooter" placeholder="Enter Footer text">
+    <button onclick="updateTexts()">Save Texts</button>
+
+    <hr>
+    <h3>Add Button</h3>
+    <input type="text" id="btnText" placeholder="Button Text">
+    <input type="text" id="btnLink" placeholder="Button Link (https://...)">
+    <input type="text" id="btnIcon" placeholder="Icon URL (Optional)">
+    <button onclick="addButton()">Add Button</button>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD6EtTbBYByOn2sCI1JeU2uTSfgFX9-vWU",
+        authDomain: "nishat-dafea.firebaseapp.com",
+        databaseURL: "https://nishat-dafea-default-rtdb.firebaseio.com",
+        projectId: "nishat-dafea",
+        storageBucket: "nishat-dafea.firebasestorage.app",
+        messagingSenderId: "1037624361503",
+        appId: "1:1037624361503:web:992bdc6bf1647202298b2a"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    function login() {
+        if(document.getElementById('user').value === "nishat" && document.getElementById('pass').value === "44566") {
+            document.getElementById('loginBox').classList.add('hidden');
+            document.getElementById('adminContent').classList.remove('hidden');
+        } else { alert("Wrong Credentials!"); }
+    }
+
+    function uploadVideo() {
+        const file = document.getElementById('videoFile').files[0];
+        if (!file) return alert("Select a file first!");
+        const storageRef = storage.ref('videos/' + file.name);
+        const uploadTask = storageRef.put(file);
+
+        uploadTask.on('state_changed', (snapshot) => {
+            let progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            document.getElementById('progressFill').style.width = progress + "%";
+        }, null, () => {
+            uploadTask.snapshot.ref.getDownloadURL().then((url) => {
+                db.ref('siteData').update({ videoUrl: url });
+                alert("Video Uploaded!");
+            });
+        });
+    }
+
+    function updateTexts() {
+        db.ref('siteData').update({
+            title: document.getElementById('siteTitle').value,
+            footer: document.getElementById('siteFooter').value
+        });
+        alert("Texts Updated!");
+    }
+
+    function addButton() {
+        const btnData = {
+            text: document.getElementById('btnText').value,
+            link: document.getElementById('btnLink').value,
+            icon: document.getElementById('btnIcon').value,
+            status: "on"
+        };
+        db.ref('siteData/buttons').push(btnData);
+        alert("Button Added!");
+    }
+</script>
+</body>
+</html>
